@@ -494,10 +494,11 @@ export function apply(state: GameState, player: number, cmd: Command): ApplyResu
       const shows = cmd.targets.some(id => !card(s, id).faceUp && !knows(s, player, id));
       const wasWitch = s.turn.step === 'witch';
       const faceUp = !wasWitch && s.turn.source !== 'deck';
+      const mismatched = cmd.targets.length > 1 && !setMatches(s, cmd.targets);
       returnOthers(s, cmd.card);
       runExchange(s, player, cmd.card, faceUp, cmd.targets, ev);
       s.turn.pre = null;
-      s.turn.undo = shows || wasWitch ? null : before;
+      s.turn.undo = shows || wasWitch || mismatched ? null : before;
       break;
     }
     case 'placeSpot': {

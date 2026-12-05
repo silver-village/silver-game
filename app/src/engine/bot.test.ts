@@ -107,4 +107,33 @@ describe('rival safety', () => {
     const cmd = safeBotCommand(s, 1, seeded(2));
     expect(cmd.type === 'exchange' && cmd.targets.some(id => ones.includes(id))).toBe(false);
   });
+  it('pairs a doppelganger with a single high card', () => {
+    let s = newGame(['A', 'B'], 11);
+    s.phase = 'turn';
+    s.current = 1;
+    const ids = Object.values(s.cards);
+    const doppel = ids.find(c => c.rank === 13)!.id;
+    const twelve = ids.find(c => c.rank === 12)!.id;
+    const one = ids.find(c => c.rank === 1)!.id;
+    const four = ids.find(c => c.rank === 4)!.id;
+    s.players[1]!.village = [doppel, twelve, one];
+    s.players[1]!.known = [doppel, twelve, one];
+    s.deck = [four, ...s.deck.filter(id => ![doppel, twelve, one, four].includes(id))];
+    s = apply(s, 1, { type: 'draw' }).state;
+    const cmd = safeBotCommand(s, 1, seeded(3));
+    expect(cmd).toEqual({ type: 'exchange', card: four, targets: expect.arrayContaining([doppel, twelve]) });
+  });
+  it('does not lock a high card with the amulet', () => {
+    const s = newGame(['A', 'B'], 12);
+    s.phase = 'turn';
+    s.current = 1;
+    const ids = Object.values(s.cards);
+    const ten = ids.find(c => c.rank === 10)!.id;
+    const eleven = ids.find(c => c.rank === 11)!.id;
+    s.players[1]!.village = [ten, eleven, ...s.players[1]!.village.slice(2)];
+    s.players[1]!.known = [ten, eleven];
+    s.amulet = { holder: 1, usable: true, on: null };
+    const cmd = botCommand(s, 1, seeded(4));
+    expect(cmd.type).not.toBe('placeAmulet');
+  });
 });

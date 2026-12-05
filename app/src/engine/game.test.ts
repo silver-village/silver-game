@@ -556,6 +556,14 @@ describe('taking a move back', () => {
   it('a deck card cannot be returned', () => {
     refuses(drawAnd(arrange({ hands: [[7, 8], [6, 2]], top: [5] })).state, 0, { type: 'returnCard' });
   });
+  it('a mismatched set cannot be undone even if you already knew the cards', () => {
+    const s = arrange({ hands: [[10, 5, 3, 2, 1], [1, 2, 3, 4, 5]], top: [0, 7], known: true });
+    const { state, hand } = drawAnd(s);
+    const a = run(state, 0, { type: 'exchange', card: hand, targets: [at(s, 0, 0), at(s, 0, 1), at(s, 0, 2)] });
+    const b = run(a, 0, { type: 'placeEnd', side: 'start' }, { type: 'placeEnd', side: 'end' });
+    expect(b.turn.undo).toBeNull();
+    refuses(b, 0, { type: 'undo' });
+  });
 });
 
 describe('what a player can see', () => {
